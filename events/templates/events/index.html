@@ -1,0 +1,960 @@
+{% extends "events/_base_shell.html" %}
+{% block title %}Vos événements{% endblock %}
+
+{% block extra_css %}
+  .main { padding: 32px clamp(18px, 3vw, 42px) 64px; }
+  .main-inner { max-width: 1060px; }
+  .hero { margin-bottom: 24px; }
+  .hero h1 { font-size: clamp(24px, 3.4vw, 32px); font-weight: 700; letter-spacing: -0.03em; margin-bottom: 6px; }
+  .hero p { font-size: 15px; color: var(--muted); max-width: 650px; }
+
+  .filter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04);
+    margin-bottom: 16px;
+  }
+  .filter-row {
+    display: grid;
+    grid-template-columns: 1.9fr 1fr 0.9fr auto auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .theme-dropdown { position: relative; }
+  .theme-dd-btn {
+    width: 100%;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: #fdfcfb;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+  }
+  .theme-dd-btn:hover, .theme-dd-btn.active { border-color: var(--accent); background: #ffffff; }
+  .theme-dd-btn span.dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .theme-dd-menu,
+  .filters-dd-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: 0 14px 32px rgba(28, 25, 23, 0.13);
+    display: none;
+  }
+  .theme-dd-menu {
+    left: 0;
+    min-width: 240px;
+    width: 100%;
+    max-height: 270px;
+    overflow-y: auto;
+    border-radius: 12px;
+    padding: 6px;
+    z-index: 30;
+  }
+  .theme-dd-menu.open { display: block; }
+  .filters-dd-menu {
+    right: 0;
+    width: 295px;
+    border-radius: 14px;
+    padding: 13px;
+    z-index: 32;
+    gap: 10px;
+  }
+  .filters-dd-menu.open { display: grid; }
+  .filter-sub-group { display: grid; gap: 4px; }
+  .filter-sub-group label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .filter-sub-group select,
+  .filter-sub-group input[type="date"] {
+    width: 100%;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: #fdfcfb;
+    outline: none;
+  }
+  .filter-sub-group select:focus,
+  .filter-sub-group input[type="date"]:focus { border-color: var(--accent); background: #ffffff; }
+  .date-range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .theme-option {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+  .theme-option:hover { background: #f5f3ee; }
+  .theme-option input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .search-wrap { position: relative; display: flex; align-items: center; }
+  .search-icon { position: absolute; left: 13px; color: var(--muted); pointer-events: none; display: flex; }
+  .search-wrap input {
+    width: 100%;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 36px 0 38px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: #fdfcfb;
+    outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--accent); background: #ffffff; }
+  .clear-search-btn {
+    position: absolute;
+    right: 10px;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 999px;
+    background: #ece9e1;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .clear-search-btn.show { display: flex; }
+  .clear-search-btn:hover { background: #dfd9ce; color: var(--text); }
+
+  .active-filters-bar { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 24px; }
+  .active-filters-bar.show { display: flex; }
+  .active-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #f4cfc5;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .reset-all-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    margin-left: 4px;
+  }
+  .reset-all-btn:hover { color: var(--text); }
+  .clear-btn, .apply-btn {
+    height: 44px;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .clear-btn { padding: 0 16px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+  .clear-btn:hover { background: #f3f1ec; color: var(--text); }
+  .apply-btn { padding: 0 24px; border: 0; background: var(--accent); color: #ffffff; }
+  .apply-btn:hover { background: var(--accent-hover); }
+  .apply-btn:disabled { opacity: 0.65; cursor: wait; }
+  .pending-note { display: none; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--accent); }
+  .pending-note.show { display: block; }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .section-head h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+  .section-count { font-size: 13px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; transition: opacity 0.16s ease; }
+  .grid.loading { opacity: 0.45; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .card:hover, .card:focus-visible {
+    transform: translateY(-2px);
+    border-color: #d6cfc2;
+    box-shadow: 0 12px 26px rgba(28, 25, 23, 0.08);
+    outline: none;
+  }
+  .saved-pill {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--saved-bg);
+    color: var(--saved-text);
+  }
+  .cover { height: 150px; background: #eceae4; overflow: hidden; }
+  .cover img, .modal-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-body { padding: 16px 18px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .card-title { font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--text); }
+  .meta { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .reason { font-size: 13px; color: #7c3525; background: var(--accent-soft); border-radius: 9px; padding: 8px 11px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .tag { font-size: 12px; color: var(--muted); background: #f4f2ed; padding: 3px 10px; border-radius: 999px; }
+  .view-link { font-size: 13px; font-weight: 600; color: var(--text); text-decoration: none; }
+  .view-link:hover { color: var(--accent); text-decoration: underline; }
+  .interest-btn {
+    border: 1px solid var(--border);
+    background: #fdfcfb;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .interest-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .interest-btn.saved { background: var(--saved-bg); border-color: #bbf7d0; color: var(--saved-text); }
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 36px 20px;
+    border-radius: 14px;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    background: var(--surface);
+    font-size: 14px;
+  }
+
+  .detail-modal {
+    width: 100%;
+    max-width: 560px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.22);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-cover { position: relative; height: 200px; background: #eceae4; flex-shrink: 0; }
+  .modal-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--text);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  .modal-close:hover { background: #ffffff; }
+  .modal-body { padding: 20px 22px; overflow-y: auto; display: grid; gap: 12px; }
+  .modal-title { font-size: 20px; font-weight: 700; line-height: 1.35; color: var(--text); }
+  .modal-desc-box { background: #faf9f6; border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+  .modal-desc-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .modal-desc-text { font-size: 14px; line-height: 1.55; color: var(--text); white-space: pre-line; }
+  .modal-desc-text.empty-desc { color: var(--muted); font-style: italic; }
+  .modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px 18px;
+    border-top: 1px solid #f2f0eb;
+    background: #faf9f6;
+  }
+
+  @media (max-width: 1020px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filter-row { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 620px) {
+    .grid, .filter-row, .side-nav { grid-template-columns: 1fr; }
+  }
+{% endblock %}
+
+{% block sidebar %}
+  <div class="brand-row">
+    <a href="{% url 'index' %}" class="brand-logo-link" aria-label="PulseEvents">
+      <img src="/media/logo.png" alt="PulseEvents" class="brand-logo" />
+    </a>
+  </div>
+  <div class="nav-label">Tableau de bord</div>
+  <nav class="side-nav" aria-label="Navigation principale">
+    <button class="nav-item active" type="button" data-view="explore"><span>Explorer</span></button>
+    <button class="nav-item" type="button" data-view="recommendations"><span>Recommandations</span></button>
+    <button class="nav-item" type="button" data-view="saved">
+      <span>Mes enregistrés</span>
+      <span class="badge" id="savedBadge">0</span>
+    </button>
+  </nav>
+  <div class="side-footer">
+    <div>
+      <span class="user-name">{{ user.full_name }}</span>
+      <span class="user-email">{{ user.email }}</span>
+    </div>
+    <div class="side-actions">
+      {% if user.is_staff %}
+        <a href="{% url 'admin_dashboard' %}" class="nav-link">Admin</a>
+      {% endif %}
+      <a href="{% url 'logout' %}" class="nav-link">Déconnexion</a>
+    </div>
+  </div>
+{% endblock %}
+
+{% block main %}
+  <div class="main-inner">
+    <section class="hero">
+      <h1 id="viewTitle">Bonjour {{ user.first_name }}</h1>
+      <p id="viewSubtitle">Explorez les événements disponibles et sélectionnez vos thèmes avant de cliquer sur Apply.</p>
+    </section>
+
+    <div class="filter-card">
+      <div class="filter-row">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          </span>
+          <input id="searchQ" type="text" placeholder="Rechercher un sujet (ex: python, data, cybersécurité)..." />
+          <button class="clear-search-btn" id="clearSearchBtn" type="button" title="Effacer la recherche">&times;</button>
+        </div>
+
+        <div class="theme-dropdown" id="themeDropdown">
+          <button class="theme-dd-btn" id="themeDropdownBtn" type="button" aria-expanded="false">
+            <span class="dd-label" id="themeDropdownLabel">Tous les thèmes</span>
+            <span>▾</span>
+          </button>
+          <div class="theme-dd-menu" id="themeDropdownMenu">
+            {% for theme in themes %}
+              <label class="theme-option">
+                <input type="checkbox" class="theme-checkbox" value="{{ theme.name }}" />
+                <span>{{ theme.name }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="theme-dropdown" id="moreFiltersDropdown">
+          <button class="theme-dd-btn" id="moreFiltersBtn" type="button" aria-expanded="false">
+            <span class="dd-label" id="moreFiltersLabel">Filtres</span>
+            <span>▾</span>
+          </button>
+          <div class="filters-dd-menu" id="moreFiltersMenu">
+            <div class="filter-sub-group">
+              <label for="datePresetFilter">Période</label>
+              <select id="datePresetFilter">
+                <option value="">Toutes les dates</option>
+                <option value="week">7 prochains jours</option>
+                <option value="month">Ce mois-ci</option>
+                <option value="next_month">Mois prochain</option>
+              </select>
+            </div>
+            <div class="filter-sub-group">
+              <label>Plage de dates</label>
+              <div class="date-range-row">
+                <input type="date" id="dateFromFilter" title="Date de début" />
+                <input type="date" id="dateToFilter" title="Date de fin" />
+              </div>
+            </div>
+            <div class="filter-sub-group">
+              <label for="timeSlotFilter">Moment de la journée</label>
+              <select id="timeSlotFilter">
+                <option value="">Tous les horaires</option>
+                <option value="morning">Matin (06h–12h)</option>
+                <option value="afternoon">Après-midi (12h–18h)</option>
+                <option value="evening">Soir (18h–00h)</option>
+              </select>
+            </div>
+            <div class="filter-sub-group">
+              <label for="sortFilter">Trier par</label>
+              <select id="sortFilter">
+                <option value="relevance" selected>Pertinence</option>
+                <option value="popular">Les plus populaires</option>
+                <option value="date">Par date</option>
+                <option value="name">De A à Z</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button class="clear-btn" id="clearDraftBtn" type="button">Effacer</button>
+        <button class="apply-btn" id="applyBtn" type="button">Apply</button>
+      </div>
+      <div class="pending-note" id="pendingNotice">
+        Modifications en attente — cliquez sur Apply pour mettre à jour.
+      </div>
+    </div>
+
+    <div class="active-filters-bar" id="activeFiltersBar"></div>
+
+    <section class="view-panel active" id="panel-explore">
+      <div class="section-head">
+        <h2>Explorer les événements</h2>
+        <span class="section-count" id="discCount">Chargement...</span>
+      </div>
+      <div id="discover" class="grid"><div class="empty">Chargement des événements...</div></div>
+    </section>
+
+    <section class="view-panel" id="panel-recommendations">
+      <div class="section-head">
+        <h2>Recommandations pour vous</h2>
+        <span class="section-count" id="recCount">Chargement...</span>
+      </div>
+      <div id="recs" class="grid"><div class="empty">Chargement de vos suggestions...</div></div>
+    </section>
+
+    <section class="view-panel" id="panel-saved">
+      <div class="section-head">
+        <h2>Mes événements enregistrés</h2>
+        <span class="section-count" id="savedCount">Chargement...</span>
+      </div>
+      <div id="savedList" class="grid"><div class="empty">Chargement de vos événements enregistrés...</div></div>
+    </section>
+  </div>
+{% endblock %}
+
+{% block modals %}
+  <div class="modal-backdrop" id="eventDetailModal" role="dialog" aria-modal="true" aria-labelledby="modalEvTitle">
+    <div class="detail-modal">
+      <div class="modal-cover">
+        <img id="modalEvImg" src="" alt="" />
+        <button class="modal-close" id="modalCloseBtn" type="button" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <h2 class="modal-title" id="modalEvTitle"></h2>
+        <div class="meta">
+          <span id="modalEvGroup"></span>
+          <span id="modalEvDateTime"></span>
+          <span id="modalEvAttendees"></span>
+        </div>
+        <div class="reason" id="modalEvReason" style="display:none"></div>
+        <div class="tags" id="modalEvTags"></div>
+        <div class="modal-desc-box">
+          <div class="modal-desc-label">Présentation</div>
+          <p class="modal-desc-text" id="modalEvDescription"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a class="view-link" id="modalEvLink" href="#" target="_blank" rel="noopener noreferrer">Voir l'événement →</a>
+        <span class="view-link" id="modalEvNoLink" style="color:var(--muted);display:none">Lien indisponible</span>
+        <button class="interest-btn" id="modalEvInterestBtn" type="button">Ça m'intéresse</button>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const USER_FIRST_NAME = "{{ user.first_name|escapejs }}";
+    const VIEW_META = {
+      explore: {
+        title: `Bonjour ${USER_FIRST_NAME}`,
+        subtitle: "Explorez les événements disponibles et sélectionnez vos thèmes avant de cliquer sur Apply."
+      },
+      recommendations: {
+        title: "Vos recommandations",
+        subtitle: "Des suggestions personnalisées selon vos centres d'intérêt."
+      },
+      saved: {
+        title: "Mes événements enregistrés",
+        subtitle: "Retrouvez ici tous les événements que vous avez mis de côté."
+      }
+    };
+    const IMAGE_BANK = {
+      ai: "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=900&q=80",
+      data: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=80",
+      code: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
+      business: "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80",
+      music: "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=900&q=80",
+      conference: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80",
+      tech: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80",
+      default: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=80"
+    };
+    const IMAGE_RULES = [
+      [/music|concert|sing|festival|band|dj/, IMAGE_BANK.music],
+      [/data.science|data analysis|analytics|power bi|visual/, IMAGE_BANK.data],
+      [/machine.learning|artificial intelligence|\bia\b|\bai\b|deep.learning|robot|neural/, IMAGE_BANK.ai],
+      [/business|entrepreneur|startup|product|produit|marketing/, IMAGE_BANK.business],
+      [/programming|programmation|python|java|coding|software|web development/, IMAGE_BANK.code],
+      [/conference|workshop|webinar|meetup|seminar|training/, IMAGE_BANK.conference],
+      [/technology|technologie|hardware|iot|engineering|cyber|cybersécurité|devops/, IMAGE_BANK.tech]
+    ];
+    const PRESET_LABELS = { week: "7 prochains jours", month: "Ce mois-ci", next_month: "Mois prochain" };
+    const SLOT_LABELS = { morning: "Matin", afternoon: "Après-midi", evening: "Soir" };
+    const SORT_LABELS = { popular: "Populaires", date: "Par date", name: "De A à Z" };
+    const NO_MATCH_MSG = "Aucun événement ne correspond à tous ces filtres. Essayez de retirer un thème ou de modifier votre recherche.";
+    const FILTER_CONTROLS = [
+      ["datePresetFilter", "datePreset", ""],
+      ["dateFromFilter", "dateFrom", ""],
+      ["dateToFilter", "dateTo", ""],
+      ["timeSlotFilter", "timeSlot", ""],
+      ["sortFilter", "sort", "relevance"]
+    ];
+
+    const emptyFilters = () => ({ q: "", tags: [], datePreset: "", dateFrom: "", dateTo: "", timeSlot: "", sort: "relevance" });
+    const draftFilters = emptyFilters();
+    const appliedFilters = emptyFilters();
+    const eventStore = {};
+    let loadSeq = 0;
+    let searchDebounce = null;
+    let activeModalEventId = null;
+
+    function getEventImage(ev) {
+      const custom = String(ev.image_url || "").trim();
+      if (/^(https?:\/\/|\/media\/)/i.test(custom)) return custom;
+      const text = `${ev.name || ""} ${ev.tags || ""} ${ev.doc_text || ""}`.toLowerCase();
+      return (IMAGE_RULES.find(([re]) => re.test(text)) || [null, IMAGE_BANK.default])[1];
+    }
+
+    function getTags(ev) {
+      const value = ev.extracted_tags || ev.tags || "";
+      const list = Array.isArray(value) ? value : String(value).split(",");
+      return list.map(t => t.trim().replace(/_/g, " ")).filter(Boolean);
+    }
+
+    function formatAttendees(count) {
+      const n = Number(count || 0);
+      if (n === 0) return "Aucun inscrit pour le moment";
+      return n === 1 ? "1 personne intéressée" : `${n.toLocaleString("fr-FR")} personnes intéressées`;
+    }
+
+    function isDraftDirty() {
+      if (["sort", "datePreset", "dateFrom", "dateTo", "timeSlot"].some(k => draftFilters[k] !== appliedFilters[k])) {
+        return true;
+      }
+      return [...draftFilters.tags].sort().join(",") !== [...appliedFilters.tags].sort().join(",");
+    }
+
+    function updatePendingNotice() {
+      $("pendingNotice").classList.toggle("show", isDraftDirty());
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll(".nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.view === viewName));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.toggle("active", p.id === `panel-${viewName}`));
+      const meta = VIEW_META[viewName] || VIEW_META.explore;
+      $("viewTitle").textContent = meta.title;
+      $("viewSubtitle").textContent = meta.subtitle;
+    }
+
+    function renderCards(containerId, countId, items, isRec, emptyText) {
+      const container = $(containerId);
+      $(countId).textContent = `${items.length} événement${items.length > 1 ? "s" : ""}`;
+      if (!items.length) {
+        container.innerHTML = `<div class="empty">${escapeHTML(emptyText)}</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(ev => {
+        const key = ev.event_id || "";
+        const prev = eventStore[key] || {};
+        eventStore[key] = { ...prev, ...ev, reason: isRec ? ev.reason : (ev.reason || prev.reason || "") };
+
+        const eventId = escapeHTML(key);
+        const name = escapeHTML(ev.name || "Événement");
+        const group = escapeHTML(ev.organisateur || "Organisateur");
+        const date = escapeHTML(ev.date || "Date à venir");
+        const time = escapeHTML(ev.time || "");
+        const tagHTML = getTags(ev).slice(0, 3).map(t => `<span class="tag">${escapeHTML(t)}</span>`).join("");
+        const reason = isRec && ev.reason ? `<div class="reason">${escapeHTML(ev.reason)}</div>` : "";
+        const savedStyle = ev.is_interested ? "" : ' style="display:none"';
+
+        return `
+          <article class="card" tabindex="0" data-open-event="${eventId}" data-from-rec="${isRec ? "1" : "0"}">
+            <div class="cover"><img src="${getEventImage(ev)}" alt="${name}" loading="lazy" onerror="this.src='${IMAGE_BANK.default}'"></div>
+            <div class="card-body">
+              <span class="saved-pill" data-card-saved="${eventId}"${savedStyle}>Intéressé ✓</span>
+              <h3 class="card-title">${name}</h3>
+              <div class="meta">
+                <span>Par ${group}</span>
+                <span>${date}${time ? " · " + time : ""}</span>
+                <span data-attendees="${eventId}">${formatAttendees(ev.attendee_count || 0)}</span>
+              </div>
+              ${reason}
+              <div class="tags">${tagHTML}</div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function openEventModal(eventId, preferReason) {
+      const ev = eventStore[eventId];
+      if (!ev) return;
+      activeModalEventId = eventId;
+
+      const img = $("modalEvImg");
+      img.src = getEventImage(ev);
+      img.alt = ev.name || "Événement";
+      img.onerror = () => { img.src = IMAGE_BANK.default; };
+
+      $("modalEvTitle").textContent = ev.name || "Événement";
+      $("modalEvGroup").textContent = `Par ${ev.organisateur || "Organisateur"}`;
+      $("modalEvDateTime").textContent = `${ev.date || "Date à venir"}${ev.time ? " · " + ev.time : ""}`;
+      $("modalEvAttendees").textContent = formatAttendees(ev.attendee_count || 0);
+
+      const reasonEl = $("modalEvReason");
+      reasonEl.textContent = (preferReason && ev.reason) ? ev.reason : "";
+      reasonEl.style.display = (preferReason && ev.reason) ? "block" : "none";
+
+      $("modalEvTags").innerHTML = getTags(ev).map(t => `<span class="tag">${escapeHTML(t)}</span>`).join("");
+
+      const descEl = $("modalEvDescription");
+      const desc = String(ev.description || "").trim();
+      descEl.textContent = desc || "Aucune présentation n'a encore été ajoutée pour cet événement.";
+      descEl.classList.toggle("empty-desc", !desc);
+
+      const hasLink = typeof ev.links === "string" && /^https?:\/\//i.test(ev.links);
+      $("modalEvLink").href = hasLink ? ev.links : "#";
+      $("modalEvLink").style.display = hasLink ? "inline" : "none";
+      $("modalEvNoLink").style.display = hasLink ? "none" : "inline";
+
+      const intBtn = $("modalEvInterestBtn");
+      const saved = Boolean(ev.is_interested);
+      intBtn.classList.toggle("saved", saved);
+      intBtn.dataset.action = saved ? "unregister" : "register";
+      intBtn.textContent = saved ? "Intéressé ✓" : "Ça m'intéresse";
+
+      $("eventDetailModal").classList.add("open");
+    }
+
+    function closeEventModal() {
+      $("eventDetailModal").classList.remove("open");
+      activeModalEventId = null;
+    }
+
+    function buildFilterParams(extra = {}) {
+      const params = new URLSearchParams(extra);
+      if (appliedFilters.q) params.set("q", appliedFilters.q);
+      if (appliedFilters.tags.length) params.set("tags", appliedFilters.tags.join(","));
+      if (appliedFilters.datePreset) params.set("date_preset", appliedFilters.datePreset);
+      if (appliedFilters.dateFrom) params.set("date_from", appliedFilters.dateFrom);
+      if (appliedFilters.dateTo) params.set("date_to", appliedFilters.dateTo);
+      if (appliedFilters.timeSlot) params.set("time_slot", appliedFilters.timeSlot);
+      return params;
+    }
+
+    function sortItems(items) {
+      const sort = appliedFilters.sort;
+      if (sort === "relevance") return items;
+      const copy = [...items];
+      if (sort === "popular") return copy.sort((a, b) => Number(b.attendee_count || 0) - Number(a.attendee_count || 0));
+      if (sort === "name") return copy.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      if (sort === "date") return copy.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+      return copy;
+    }
+
+    function renderActiveFilters() {
+      const bar = $("activeFiltersBar");
+      const pills = [];
+      if (appliedFilters.q) pills.push(`Recherche : « ${appliedFilters.q} »`);
+      appliedFilters.tags.forEach(t => pills.push(t));
+      if (appliedFilters.datePreset) pills.push(PRESET_LABELS[appliedFilters.datePreset] || appliedFilters.datePreset);
+      if (appliedFilters.dateFrom || appliedFilters.dateTo) {
+        pills.push(`Dates : ${appliedFilters.dateFrom || "…"} → ${appliedFilters.dateTo || "…"}`);
+      }
+      if (appliedFilters.timeSlot) pills.push(`Horaire : ${SLOT_LABELS[appliedFilters.timeSlot] || appliedFilters.timeSlot}`);
+      if (appliedFilters.sort !== "relevance") pills.push(`Tri : ${SORT_LABELS[appliedFilters.sort] || appliedFilters.sort}`);
+
+      if (!pills.length) {
+        bar.innerHTML = "";
+        bar.classList.remove("show");
+        return;
+      }
+      bar.innerHTML =
+        pills.map(p => `<span class="active-pill">${escapeHTML(p)}</span>`).join("") +
+        `<button class="reset-all-btn" type="button" id="resetAllBtn">Tout réinitialiser</button>`;
+      bar.classList.add("show");
+      $("resetAllBtn").addEventListener("click", () => {
+        clearDraftControls();
+        $("searchQ").value = "";
+        $("clearSearchBtn").classList.remove("show");
+        draftFilters.q = "";
+        appliedFilters.q = "";
+        applyFilters();
+      });
+    }
+
+    async function loadDiscover(seq) {
+      const data = await apiFetch(`/api/events/discover/?${buildFilterParams({ top_k: "250" })}`);
+      if (!data || seq !== loadSeq) return;
+      renderCards("discover", "discCount", sortItems(data), false, NO_MATCH_MSG);
+    }
+
+    async function loadRecommendations(seq) {
+      const data = await apiFetch(`/api/recommendations/?${buildFilterParams({ top_k: "12" })}`);
+      if (!data || seq !== loadSeq) return;
+      renderCards("recs", "recCount", sortItems(data.recommendations || []), true, NO_MATCH_MSG);
+    }
+
+    async function loadSaved(seq) {
+      const data = await apiFetch(`/api/events/saved/?${buildFilterParams()}`);
+      if (!data || seq !== loadSeq) return;
+      $("savedBadge").textContent = String(data.total_saved ?? 0);
+      const hasFilters = Boolean(
+        appliedFilters.q || appliedFilters.tags.length || appliedFilters.datePreset ||
+        appliedFilters.dateFrom || appliedFilters.dateTo || appliedFilters.timeSlot
+      );
+      renderCards(
+        "savedList",
+        "savedCount",
+        sortItems(data.events || []),
+        false,
+        hasFilters ? NO_MATCH_MSG : "Aucun événement enregistré pour le moment."
+      );
+    }
+
+    async function loadAll({ fromSearch = false } = {}) {
+      const seq = ++loadSeq;
+      const btn = $("applyBtn");
+      const grids = document.querySelectorAll(".grid");
+      if (!fromSearch) {
+        btn.disabled = true;
+        btn.textContent = "Chargement...";
+      }
+      grids.forEach(g => g.classList.add("loading"));
+      const results = await Promise.allSettled([loadDiscover(seq), loadRecommendations(seq), loadSaved(seq)]);
+      if (seq === loadSeq) {
+        grids.forEach(g => g.classList.remove("loading"));
+        if (results.some(r => r.status === "rejected")) {
+          showToast("Impossible de charger certains événements.");
+        }
+        if (!fromSearch) {
+          btn.disabled = false;
+          btn.textContent = "Apply";
+        }
+      }
+    }
+
+    function closeDropdowns() {
+      [
+        [$("themeDropdownBtn"), $("themeDropdownMenu")],
+        [$("moreFiltersBtn"), $("moreFiltersMenu")]
+      ].forEach(([btn, menu]) => {
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    function applyFilters() {
+      appliedFilters.tags = [...draftFilters.tags];
+      FILTER_CONTROLS.forEach(([, key]) => { appliedFilters[key] = draftFilters[key]; });
+      closeDropdowns();
+      updatePendingNotice();
+      renderActiveFilters();
+      loadAll();
+    }
+
+    async function sendFeedback(eventId, action) {
+      try {
+        const result = await postJSON("/api/feedback/", { event_id: eventId, action });
+        if (!result || !result.updated) return;
+
+        if (typeof result.total_saved === "number") {
+          $("savedBadge").textContent = String(result.total_saved);
+        }
+        if (typeof result.attendee_count === "number") {
+          if (eventStore[eventId]) eventStore[eventId].attendee_count = result.attendee_count;
+          document.querySelectorAll(`[data-attendees="${eventId}"]`).forEach(el => {
+            el.textContent = formatAttendees(result.attendee_count);
+          });
+          if (activeModalEventId === eventId) {
+            $("modalEvAttendees").textContent = formatAttendees(result.attendee_count);
+          }
+        }
+
+        const isSaved = Boolean(result.saved);
+        if (eventStore[eventId]) eventStore[eventId].is_interested = isSaved;
+        document.querySelectorAll(`[data-card-saved="${eventId}"]`).forEach(badge => {
+          badge.style.display = isSaved ? "inline-block" : "none";
+        });
+        if (activeModalEventId === eventId) {
+          const intBtn = $("modalEvInterestBtn");
+          intBtn.classList.toggle("saved", isSaved);
+          intBtn.dataset.action = isSaved ? "unregister" : "register";
+          intBtn.textContent = isSaved ? "Intéressé ✓" : "Ça m'intéresse";
+        }
+
+        if (action === "register") showToast("Ajouté à vos événements");
+        else if (action === "unregister") showToast("Retiré de vos événements");
+
+        const seq = loadSeq;
+        await Promise.allSettled([loadSaved(seq), loadRecommendations(seq)]);
+      } catch (err) {
+        console.error(err);
+        showToast("Erreur lors de l'enregistrement.");
+      }
+    }
+
+    function updateThemeDropdownLabel() {
+      const count = draftFilters.tags.length;
+      $("themeDropdownLabel").textContent =
+        count === 0 ? "Tous les thèmes" : (count === 1 ? draftFilters.tags[0] : `${count} thèmes`);
+      $("themeDropdownBtn").classList.toggle("active", count > 0);
+    }
+
+    function updateMoreFiltersLabel() {
+      const count =
+        Number(Boolean(draftFilters.datePreset)) +
+        Number(Boolean(draftFilters.dateFrom || draftFilters.dateTo)) +
+        Number(Boolean(draftFilters.timeSlot)) +
+        Number(draftFilters.sort !== "relevance");
+      $("moreFiltersLabel").textContent = count > 0 ? `Filtres (${count})` : "Filtres";
+      $("moreFiltersBtn").classList.toggle("active", count > 0);
+    }
+
+    function clearDraftControls() {
+      draftFilters.tags = [];
+      document.querySelectorAll(".theme-checkbox").forEach(cb => { cb.checked = false; });
+      FILTER_CONTROLS.forEach(([elId, key, defVal]) => {
+        draftFilters[key] = defVal;
+        $(elId).value = defVal;
+      });
+      updateThemeDropdownLabel();
+      updateMoreFiltersLabel();
+    }
+
+    function triggerLiveSearch() {
+      clearTimeout(searchDebounce);
+      appliedFilters.q = draftFilters.q;
+      renderActiveFilters();
+      loadAll({ fromSearch: true });
+    }
+
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    const mainInner = document.querySelector(".main-inner");
+    mainInner.addEventListener("click", e => {
+      const card = e.target.closest("[data-open-event]");
+      if (card) openEventModal(card.dataset.openEvent, card.dataset.fromRec === "1");
+    });
+    mainInner.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const card = e.target.closest("[data-open-event]");
+      if (card) {
+        e.preventDefault();
+        openEventModal(card.dataset.openEvent, card.dataset.fromRec === "1");
+      }
+    });
+
+    const searchInput = $("searchQ");
+    searchInput.addEventListener("input", e => {
+      draftFilters.q = e.target.value.trim();
+      $("clearSearchBtn").classList.toggle("show", Boolean(e.target.value));
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(triggerLiveSearch, 220);
+    });
+    searchInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); triggerLiveSearch(); }
+    });
+    $("clearSearchBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      draftFilters.q = "";
+      $("clearSearchBtn").classList.remove("show");
+      triggerLiveSearch();
+      searchInput.focus();
+    });
+
+    [
+      [$("themeDropdownBtn"), $("themeDropdownMenu")],
+      [$("moreFiltersBtn"), $("moreFiltersMenu")]
+    ].forEach(([btn, menu]) => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const wasOpen = menu.classList.contains("open");
+        closeDropdowns();
+        if (!wasOpen) {
+          menu.classList.add("open");
+          btn.setAttribute("aria-expanded", "true");
+        }
+      });
+      menu.addEventListener("click", e => e.stopPropagation());
+    });
+    document.addEventListener("click", closeDropdowns);
+
+    document.querySelectorAll(".theme-checkbox").forEach(cb => {
+      cb.addEventListener("change", () => {
+        draftFilters.tags = [...document.querySelectorAll(".theme-checkbox:checked")].map(el => el.value);
+        updateThemeDropdownLabel();
+        updatePendingNotice();
+      });
+    });
+
+    FILTER_CONTROLS.forEach(([elId, key]) => {
+      $(elId).addEventListener("change", e => {
+        draftFilters[key] = e.target.value;
+        updateMoreFiltersLabel();
+        updatePendingNotice();
+      });
+    });
+
+    $("clearDraftBtn").addEventListener("click", () => {
+      clearDraftControls();
+      updatePendingNotice();
+    });
+    $("modalCloseBtn").addEventListener("click", closeEventModal);
+    $("eventDetailModal").addEventListener("click", e => {
+      if (e.target.id === "eventDetailModal") closeEventModal();
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeEventModal(); });
+    $("modalEvInterestBtn").addEventListener("click", () => {
+      if (activeModalEventId) {
+        sendFeedback(activeModalEventId, $("modalEvInterestBtn").dataset.action || "register");
+      }
+    });
+    $("modalEvLink").addEventListener("click", () => {
+      if (activeModalEventId) sendFeedback(activeModalEventId, "click");
+    });
+    $("applyBtn").addEventListener("click", applyFilters);
+
+    loadAll();
+  </script>
+{% endblock %}

@@ -1,0 +1,5 @@
+Django>=5.0,<7.0
+scikit-learn>=1.5
+numpy>=1.26
+scipy>=1.13
+joblib>=1.4

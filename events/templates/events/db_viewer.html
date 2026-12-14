@@ -1,0 +1,230 @@
+{% extends "events/_base_shell.html" %}
+{% block title %}Base SQLite{% endblock %}
+
+{% block extra_css %}
+  .sidebar { width: 270px; flex: 0 0 270px; padding: 24px 16px; overflow-y: auto; }
+  .brand-row { margin-bottom: 24px; }
+  .nav-label { margin: 14px 0 8px; }
+  .table-list { display: grid; gap: 5px; }
+  .table-btn {
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .table-btn:hover { background: #ece9e1; color: var(--text); }
+  .table-btn.active { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04); }
+  .table-btn span.tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .table-btn.active .badge { background: var(--accent-soft); color: var(--accent); }
+  .side-footer { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .main { padding: 28px clamp(16px, 3vw, 36px) 56px; }
+  .head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .head-row h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .head-meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .search-input {
+    flex: 1;
+    min-width: 220px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 14px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .btn {
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { background: #f3f1ec; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .sheet-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.03); }
+  .sheet-scroll { overflow-x: auto; max-height: 70vh; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    text-align: left;
+    padding: 10px 14px;
+    background: #faf9f6;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid #f0ede6;
+    white-space: nowrap;
+  }
+  .col-name { font-size: 12px; font-weight: 700; color: var(--text); display: block; }
+  .col-type { font-size: 10px; font-weight: 500; color: var(--muted); }
+  tbody td {
+    padding: 9px 14px;
+    border-bottom: 1px solid #f2f0eb;
+    border-right: 1px solid #f7f5f0;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  tbody tr:hover td { background: #fcfbf8; }
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: #faf9f6;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .pager-btns { display: flex; gap: 8px; }
+
+  @media (max-width: 820px) {
+    .sidebar { width: 100%; flex: none; }
+    .table-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+{% endblock %}
+
+{% block sidebar %}
+  <div class="brand-row">
+    <a href="{% url 'index' %}" class="brand-logo-link" aria-label="PulseEvents">
+      <img src="/media/logo.png" alt="PulseEvents" class="brand-logo" />
+    </a>
+    <span class="brand-pill">SQLite</span>
+  </div>
+  <div class="nav-label">Tables SQLite (4)</div>
+  <div class="table-list" id="tablesList"></div>
+  <div class="side-footer">
+    <a href="{% url 'admin_dashboard' %}" class="nav-link">← Gestion Admin</a>
+    <a href="{% url 'index' %}" class="nav-link">Voir le site</a>
+    <a href="{% url 'logout' %}" class="nav-link">Déconnexion</a>
+  </div>
+{% endblock %}
+
+{% block main %}
+  <div class="head-row">
+    <div>
+      <h1 id="tableTitle">events</h1>
+      <div class="head-meta" id="tableMeta">Chargement...</div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input class="search-input" id="searchInput" type="search" placeholder="Rechercher dans cette table..." />
+    <button class="btn btn-primary" type="button" id="searchBtn">Rechercher</button>
+    <button class="btn" type="button" id="refreshBtn">Actualiser</button>
+  </div>
+  <div class="sheet-card">
+    <div class="sheet-scroll">
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody">
+          <tr><td style="padding:24px;color:var(--muted)">Chargement des données...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span id="pagerInfo">—</span>
+      <div class="pager-btns">
+        <button class="btn" type="button" id="prevBtn">← Précédent</button>
+        <button class="btn" type="button" id="nextBtn">Suivant →</button>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    let activeTable = "events";
+    let currentOffset = 0;
+    const pageSize = 100;
+    let lastFilteredTotal = 0;
+
+    async function loadTables() {
+      const data = await apiFetch("/api/admin/db/tables/", { redirectNext: "/db/", redirectForbidden: true });
+      if (!data) return;
+      const list = $("tablesList");
+      list.innerHTML = (data.tables || []).map(t => `
+        <button class="table-btn ${t.name === activeTable ? "active" : ""}" type="button" data-table="${escapeHTML(t.name)}">
+          <span class="tname">${escapeHTML(t.name)}</span>
+          <span class="badge">${t.rows}</span>
+        </button>`).join("");
+      list.querySelectorAll(".table-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeTable = btn.dataset.table;
+          currentOffset = 0;
+          $("searchInput").value = "";
+          list.querySelectorAll(".table-btn").forEach(b => b.classList.toggle("active", b.dataset.table === activeTable));
+          loadTableRows();
+        });
+      });
+    }
+
+    async function loadTableRows() {
+      const q = $("searchInput").value.trim();
+      const params = new URLSearchParams({ limit: String(pageSize), offset: String(currentOffset) });
+      if (q) params.set("q", q);
+
+      const data = await apiFetch(`/api/admin/db/table/${encodeURIComponent(activeTable)}/?${params}`, {
+        redirectNext: "/db/",
+        redirectForbidden: true
+      });
+      if (!data) return;
+
+      $("tableTitle").textContent = data.table;
+      $("tableMeta").textContent = `${data.columns.length} colonnes · ${data.total_rows} ligne(s) au total (fichier db.sqlite3)`;
+      $("tableHead").innerHTML = `<tr>${
+        data.columns.map(c => `<th><span class="col-name">${escapeHTML(c.name)}</span><span class="col-type">${escapeHTML(c.type)}</span></th>`).join("")
+      }</tr>`;
+
+      $("tableBody").innerHTML = data.rows.length
+        ? data.rows.map(row => `<tr>${row.map(cell => `<td title="${escapeHTML(cell)}">${escapeHTML(cell)}</td>`).join("")}</tr>`).join("")
+        : `<tr><td colspan="${Math.max(1, data.columns.length)}" style="padding:24px;text-align:center;color:var(--muted)">Aucune ligne trouvée.</td></tr>`;
+
+      lastFilteredTotal = data.filtered_rows;
+      const start = data.rows.length ? currentOffset + 1 : 0;
+      const end = currentOffset + data.rows.length;
+      $("pagerInfo").textContent = `Affichage ${start}–${end} sur ${data.filtered_rows}`;
+      $("prevBtn").disabled = currentOffset === 0;
+      $("nextBtn").disabled = end >= data.filtered_rows;
+    }
+
+    const triggerSearch = () => { currentOffset = 0; loadTableRows(); };
+    $("searchBtn").addEventListener("click", triggerSearch);
+    $("searchInput").addEventListener("keydown", e => { if (e.key === "Enter") triggerSearch(); });
+    $("refreshBtn").addEventListener("click", () => Promise.all([loadTables(), loadTableRows()]));
+    $("prevBtn").addEventListener("click", () => {
+      if (currentOffset >= pageSize) { currentOffset -= pageSize; loadTableRows(); }
+    });
+    $("nextBtn").addEventListener("click", () => {
+      if (currentOffset + pageSize < lastFilteredTotal) { currentOffset += pageSize; loadTableRows(); }
+    });
+
+    Promise.all([loadTables(), loadTableRows()]);
+  </script>
+{% endblock %}

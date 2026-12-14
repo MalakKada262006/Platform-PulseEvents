@@ -1,0 +1,15 @@
+{% extends "events/_auth_base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block card_width %}400px{% endblock %}
+{% block heading %}Content de vous revoir{% endblock %}
+{% block subtitle %}Connectez-vous pour découvrir vos événements.{% endblock %}
+{% block top_error %}
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+{% endblock %}
+{% block hidden_fields %}
+  <input type="hidden" name="next" value="{{ next }}">
+{% endblock %}
+{% block submit_label %}Se connecter{% endblock %}
+{% block footer %}
+  Nouveau ici ? <a href="{% url 'signup' %}">Créer un compte</a>
+{% endblock %}

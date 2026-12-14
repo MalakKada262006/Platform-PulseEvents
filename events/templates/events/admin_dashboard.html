@@ -1,0 +1,724 @@
+{% extends "events/_base_shell.html" %}
+{% block title %}Administration{% endblock %}
+
+{% block extra_css %}
+  .main-inner { max-width: 1160px; }
+  .page-head { margin-bottom: 22px; }
+  .page-head h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 4px; }
+  .page-head p { font-size: 14px; color: var(--muted); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 26px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .stat-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-val { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .stat-sub { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  .btn-primary, .btn-subtle, .btn-danger { font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn-primary {
+    height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 13px;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+  .btn-subtle {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+  }
+  .btn-subtle:hover { background: #f3f1ec; }
+  .btn-danger {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: 12px;
+  }
+  .btn-danger:hover { background: #fee2e2; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .toolbar-search {
+    flex: 1;
+    min-width: 240px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 14px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+  .toolbar-search:focus { border-color: var(--accent); }
+
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(28, 25, 23, 0.03);
+  }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    background: #faf9f6;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td { padding: 13px 16px; border-bottom: 1px solid #f2f0eb; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tr:hover td { background: #fcfbf8; }
+
+  .cell-title { font-weight: 600; color: var(--text); }
+  .cell-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .pill-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #f4f2ed; color: var(--muted); white-space: nowrap; }
+  .pill.admin { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .pill.active { background: var(--saved-bg); color: var(--saved-text); font-weight: 600; }
+  .pill.inactive { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
+  .actions-cell { display: flex; gap: 6px; justify-content: flex-end; }
+  .empty-row { text-align: center; padding: 28px; color: var(--muted); }
+
+  .modal {
+    width: 100%;
+    max-width: 520px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.16);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .modal-head h2 { font-size: 18px; font-weight: 700; }
+  .close-btn { border: 0; background: #f4f2ed; width: 30px; height: 30px; border-radius: 999px; cursor: pointer; font-size: 16px; color: var(--muted); }
+  .form-grid { display: grid; gap: 13px; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+  .field input[type="text"],
+  .field input[type="email"],
+  .field input[type="password"],
+  .field input[type="date"],
+  .field input[type="time"],
+  .field input[type="url"],
+  .ev-textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font: inherit;
+    font-size: 14px;
+    background: #fdfcfb;
+    color: var(--text);
+    outline: none;
+  }
+  .field input[type="text"],
+  .field input[type="email"],
+  .field input[type="password"],
+  .field input[type="date"],
+  .field input[type="time"],
+  .field input[type="url"] { height: 40px; padding: 0 12px; }
+  .ev-textarea { padding: 10px 12px; resize: vertical; }
+  .field input:focus, .ev-textarea:focus { border-color: var(--accent); background: #ffffff; }
+  .img-row, .quick-theme-row { display: flex; gap: 8px; align-items: center; }
+  .img-row input[type="text"] { flex: 1; }
+  .img-upload-lbl { display: inline-flex; align-items: center; cursor: pointer; height: 40px; }
+  .img-preview-wrap { display: none; margin-top: 8px; align-items: center; gap: 10px; }
+  .img-preview { width: 84px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+  .quick-theme-row { margin-top: 8px; }
+  .quick-theme-row input { flex: 1; height: 36px; }
+  .quick-theme-row button { height: 36px; }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .modal-chip { border: 1px solid var(--border); background: #fdfcfb; color: var(--muted); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+  .modal-chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .check-row { display: flex; gap: 18px; flex-wrap: wrap; padding-top: 4px; }
+  .check-label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .modal-err {
+    display: none;
+    background: var(--danger-soft);
+    border: 1px solid #fecaca;
+    color: var(--danger);
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .modal-err.show { display: block; }
+
+  @media (max-width: 980px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .stats-grid, .form-row-2, .side-nav { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block sidebar %}
+  <div class="brand-row">
+    <a href="{% url 'index' %}" class="brand-logo-link" aria-label="PulseEvents">
+      <img src="/media/logo.png" alt="PulseEvents" class="brand-logo" />
+    </a>
+    <span class="brand-pill">Admin</span>
+  </div>
+  <div class="nav-label">Base de données</div>
+  <nav class="side-nav" aria-label="Gestion base de données">
+    <button class="nav-item active" type="button" data-tab="events">
+      <span>Événements</span><span class="badge" id="tabEventsCount">0</span>
+    </button>
+    <button class="nav-item" type="button" data-tab="themes">
+      <span>Thèmes</span><span class="badge" id="tabThemesCount">0</span>
+    </button>
+    <button class="nav-item" type="button" data-tab="users">
+      <span>Utilisateurs</span><span class="badge" id="tabUsersCount">0</span>
+    </button>
+    <button class="nav-item" type="button" data-tab="interactions">
+      <span>Interactions</span><span class="badge" id="tabInteractionsCount">0</span>
+    </button>
+  </nav>
+  <div class="side-footer">
+    <div>
+      <span class="user-name">{{ user.full_name }}</span>
+      <span class="user-email">{{ user.email }}</span>
+    </div>
+    <div class="side-actions">
+      <a href="{% url 'db_viewer' %}" class="nav-link">Voir SQLite</a>
+      <a href="{% url 'index' %}" class="nav-link">← Retour au site</a>
+      <a href="{% url 'logout' %}" class="nav-link">Déconnexion</a>
+    </div>
+  </div>
+{% endblock %}
+
+{% block main %}
+  <div class="main-inner">
+    <header class="page-head">
+      <h1>Gestion de la plateforme</h1>
+      <p>Consultez et modifiez directement les événements, les utilisateurs et les interactions enregistrées.</p>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Événements</span>
+        <div class="stat-val" id="statEvents">—</div>
+        <div class="stat-sub"><span>Catalogue SQLite</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Thèmes</span>
+        <div class="stat-val" id="statThemes">—</div>
+        <div class="stat-sub"><span>Thèmes actifs</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Utilisateurs</span>
+        <div class="stat-val" id="statUsers">—</div>
+        <div class="stat-sub"><span>Comptes inscrits</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Interactions</span>
+        <div class="stat-val" id="statInteractions">—</div>
+        <div class="stat-sub"><span>Signaux enregistrés</span></div>
+      </div>
+    </section>
+
+    <section class="tab-panel active" id="panel-events">
+      <div class="toolbar">
+        <input class="toolbar-search" id="searchEvents" type="search" placeholder="Filtrer les événements par titre, organisateur ou thème..." />
+        <button class="btn-primary" type="button" id="newEventBtn">+ Nouvel événement</button>
+      </div>
+      <div class="table-card"><div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Code</th><th>Événement &amp; Organisateur</th><th>Date &amp; Heure</th>
+            <th>Thèmes</th><th>Intéressés</th><th style="text-align:right">Actions</th>
+          </tr></thead>
+          <tbody id="eventsTbody"><tr><td colspan="6" class="empty-row">Chargement...</td></tr></tbody>
+        </table>
+      </div></div>
+    </section>
+
+    <section class="tab-panel" id="panel-themes">
+      <div class="toolbar">
+        <input class="toolbar-search" id="searchThemes" type="search" placeholder="Rechercher un thème..." />
+        <button class="btn-primary" type="button" id="newThemeBtn">+ Nouveau thème</button>
+      </div>
+      <div class="table-card"><div class="table-scroll">
+        <table>
+          <thead><tr><th>Nom du thème</th><th>Événements</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="themesTbody"><tr><td colspan="3" class="empty-row">Chargement...</td></tr></tbody>
+        </table>
+      </div></div>
+    </section>
+
+    <section class="tab-panel" id="panel-users">
+      <div class="toolbar">
+        <input class="toolbar-search" id="searchUsers" type="search" placeholder="Rechercher un utilisateur par nom ou email..." />
+        <button class="btn-primary" type="button" id="newUserBtn">+ Nouvel utilisateur</button>
+      </div>
+      <div class="table-card"><div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Prénom</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th>
+            <th>Enregistrés</th><th>Inscrit le</th><th style="text-align:right">Actions</th>
+          </tr></thead>
+          <tbody id="usersTbody"><tr><td colspan="8" class="empty-row">Chargement...</td></tr></tbody>
+        </table>
+      </div></div>
+    </section>
+
+    <section class="tab-panel" id="panel-interactions">
+      <div class="toolbar">
+        <input class="toolbar-search" id="searchInteractions" type="search" placeholder="Filtrer par email utilisateur ou nom d'événement..." />
+      </div>
+      <div class="table-card"><div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Utilisateur</th><th>Événement</th><th>Action</th><th>Date</th><th style="text-align:right">Actions</th>
+          </tr></thead>
+          <tbody id="interactionsTbody"><tr><td colspan="5" class="empty-row">Chargement...</td></tr></tbody>
+        </table>
+      </div></div>
+    </section>
+  </div>
+{% endblock %}
+
+{% block modals %}
+  <div class="modal-backdrop" id="eventModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="eventModalTitle">Nouvel événement</h2>
+        <button class="close-btn" type="button" data-close="eventModal">&times;</button>
+      </div>
+      <div class="modal-err" id="eventModalErr"></div>
+      <form id="eventForm" class="form-grid">
+        <input type="hidden" id="evId" />
+        <div class="field">
+          <label for="evName">Titre *</label>
+          <input type="text" id="evName" required placeholder="Ex: Atelier Python & Machine Learning" />
+        </div>
+        <div class="field">
+          <label for="evOrganisateur">Organisateur</label>
+          <input type="text" id="evOrganisateur" placeholder="Organisateur (ex: Data AI Community)" />
+        </div>
+        <div class="form-row-2">
+          <div class="field"><label for="evDate">Date</label><input type="date" id="evDate" /></div>
+          <div class="field"><label for="evTime">Heure</label><input type="text" id="evTime" placeholder="18:00" /></div>
+        </div>
+        <div class="field">
+          <label for="evLink">Lien</label>
+          <input type="url" id="evLink" placeholder="https://www.meetup.com/..." />
+        </div>
+        <div class="field">
+          <label for="evDescription">Présentation (description)</label>
+          <textarea class="ev-textarea" id="evDescription" rows="3" placeholder="Une courte présentation de l'événement..."></textarea>
+        </div>
+        <div class="field">
+          <label for="evImageUrl">Image de l'événement (optionnel)</label>
+          <div class="img-row">
+            <input type="text" id="evImageUrl" placeholder="Laisser vide pour l'image par défaut, ou coller une URL..." />
+            <label for="evImageFile" class="btn-subtle img-upload-lbl">Importer</label>
+            <input type="file" id="evImageFile" accept="image/*" style="display:none" />
+          </div>
+          <div class="img-preview-wrap" id="evImagePreviewWrap">
+            <img class="img-preview" id="evImagePreview" src="" alt="Aperçu" />
+            <button type="button" class="btn-subtle" id="evClearImageBtn">Utiliser l'image par défaut</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Thèmes</label>
+          <div class="chip-group" id="evTagChips"></div>
+          <div class="quick-theme-row">
+            <input type="text" id="quickThemeName" placeholder="Nouveau thème (ex: Cloud Native)..." />
+            <button type="button" class="btn-subtle" id="quickAddThemeBtn">+ Ajouter un thème</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-subtle" data-close="eventModal">Annuler</button>
+          <button type="submit" class="btn-primary" id="saveEventBtn">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="themeModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="themeModalTitle">Nouveau thème</h2>
+        <button class="close-btn" type="button" data-close="themeModal">&times;</button>
+      </div>
+      <div class="modal-err" id="themeModalErr"></div>
+      <form id="themeForm" class="form-grid">
+        <input type="hidden" id="thmId" />
+        <div class="field">
+          <label for="thmName">Nom du thème *</label>
+          <input type="text" id="thmName" required placeholder="Ex: Design UX, Web3, Robotique..." />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-subtle" data-close="themeModal">Annuler</button>
+          <button type="submit" class="btn-primary" id="saveThemeBtn">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="userModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="userModalTitle">Nouvel utilisateur</h2>
+        <button class="close-btn" type="button" data-close="userModal">&times;</button>
+      </div>
+      <div class="modal-err" id="userModalErr"></div>
+      <form id="userForm" class="form-grid">
+        <input type="hidden" id="usrId" />
+        <div class="form-row-2">
+          <div class="field"><label for="usrFirstName">Prénom *</label><input type="text" id="usrFirstName" required placeholder="Ex: Sara" /></div>
+          <div class="field"><label for="usrLastName">Nom *</label><input type="text" id="usrLastName" required placeholder="Ex: El Amrani" /></div>
+        </div>
+        <div class="field"><label for="usrEmail">Email *</label><input type="email" id="usrEmail" required placeholder="sara@exemple.com" /></div>
+        <div class="field"><label for="usrPassword" id="usrPasswordLabel">Mot de passe *</label><input type="password" id="usrPassword" placeholder="Minimum 6 caractères" /></div>
+        <div class="check-row">
+          <label class="check-label"><input type="checkbox" id="usrStaff" /><span>Administrateur (accès gestion)</span></label>
+          <label class="check-label"><input type="checkbox" id="usrActive" checked /><span>Compte actif</span></label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-subtle" data-close="userModal">Annuler</button>
+          <button type="submit" class="btn-primary" id="saveUserBtn">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const CURRENT_USER_ID = {{ user.id }};
+    let dbState = { events: [], users: [], interactions: [], themes: [], stats: {} };
+
+    const openModal = id => $(id).classList.add("open");
+    const closeModal = id => $(id).classList.remove("open");
+
+    function switchTab(tab) {
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
+    }
+
+    async function loadOverview() {
+      const data = await apiFetch("/api/admin/overview/", { redirectNext: "/manage/", redirectForbidden: true });
+      if (!data) return;
+      dbState = data;
+      const s = dbState.stats || {};
+      const counts = [
+        ["statEvents", "tabEventsCount", s.total_events ?? 0],
+        ["statThemes", "tabThemesCount", s.total_themes ?? (dbState.themes?.length || 0)],
+        ["statUsers", "tabUsersCount", s.total_users ?? 0],
+        ["statInteractions", "tabInteractionsCount", s.total_interactions ?? 0]
+      ];
+      counts.forEach(([statId, tabId, val]) => {
+        $(statId).textContent = val;
+        $(tabId).textContent = val;
+      });
+      renderEvents();
+      renderThemes();
+      renderUsers();
+      renderInteractions();
+    }
+
+    function renderEvents() {
+      const q = $("searchEvents").value.trim().toLowerCase();
+      const rows = dbState.events.filter(ev => !q || `${ev.event_id} ${ev.name} ${ev.organisateur} ${ev.tags}`.toLowerCase().includes(q));
+      const tbody = $("eventsTbody");
+      tbody.innerHTML = rows.length ? rows.map(ev => `
+        <tr>
+          <td><strong>${escapeHTML(ev.event_id)}</strong></td>
+          <td><div class="cell-title">${escapeHTML(ev.name)}</div><div class="cell-sub">${escapeHTML(ev.organisateur)}</div></td>
+          <td><div>${escapeHTML(ev.date || "—")}</div><div class="cell-sub">${escapeHTML(ev.time || "—")}</div></td>
+          <td><div class="pill-list">${(ev.extracted_tags || []).map(t => `<span class="pill">${escapeHTML(t)}</span>`).join("")}</div></td>
+          <td><strong>${Number(ev.attendee_count || 0)}</strong></td>
+          <td><div class="actions-cell">
+            <button class="btn-subtle" type="button" onclick="openEditEvent(${ev.id})">Modifier</button>
+            <button class="btn-danger" type="button" onclick="deleteEvent(${ev.id}, '${escapeHTML(ev.event_id)}')">Supprimer</button>
+          </div></td>
+        </tr>`).join("") : `<tr><td colspan="6" class="empty-row">Aucun événement trouvé.</td></tr>`;
+    }
+
+    function renderThemes() {
+      const q = $("searchThemes").value.trim().toLowerCase();
+      const rows = (dbState.themes || []).filter(t => !q || t.name.toLowerCase().includes(q));
+      $("themesTbody").innerHTML = rows.length ? rows.map(t => `
+        <tr>
+          <td class="cell-title">${escapeHTML(t.name)}</td>
+          <td><strong>${Number(t.event_count || 0)}</strong></td>
+          <td><div class="actions-cell">
+            <button class="btn-subtle" type="button" onclick="openEditTheme(${t.id})">Modifier</button>
+            <button class="btn-danger" type="button" onclick="deleteTheme(${t.id}, '${escapeHTML(t.name)}')">Supprimer</button>
+          </div></td>
+        </tr>`).join("") : `<tr><td colspan="3" class="empty-row">Aucun thème trouvé.</td></tr>`;
+    }
+
+    function renderUsers() {
+      const q = $("searchUsers").value.trim().toLowerCase();
+      const rows = dbState.users.filter(u => !q || `${u.first_name} ${u.last_name} ${u.email}`.toLowerCase().includes(q));
+      $("usersTbody").innerHTML = rows.length ? rows.map(u => `
+        <tr>
+          <td class="cell-title">${escapeHTML(u.first_name)}</td>
+          <td>${escapeHTML(u.last_name || "—")}</td>
+          <td>${escapeHTML(u.email)}</td>
+          <td><span class="pill ${u.is_staff ? "admin" : ""}">${u.is_staff ? "Admin" : "Membre"}</span></td>
+          <td><span class="pill ${u.is_active ? "active" : "inactive"}">${u.is_active ? "Actif" : "Inactif"}</span></td>
+          <td>${u.saved_count}</td>
+          <td>${escapeHTML(u.date_joined || "—")}</td>
+          <td><div class="actions-cell">
+            <button class="btn-subtle" type="button" onclick="openEditUser(${u.id})">Modifier</button>
+            ${u.id === CURRENT_USER_ID ? "" : `<button class="btn-danger" type="button" onclick="deleteUser(${u.id}, '${escapeHTML(u.email)}')">Supprimer</button>`}
+          </div></td>
+        </tr>`).join("") : `<tr><td colspan="8" class="empty-row">Aucun utilisateur trouvé.</td></tr>`;
+    }
+
+    function renderInteractions() {
+      const q = $("searchInteractions").value.trim().toLowerCase();
+      const rows = dbState.interactions.filter(i => !q || `${i.user_name} ${i.user_email} ${i.event_code} ${i.event_name} ${i.action}`.toLowerCase().includes(q));
+      $("interactionsTbody").innerHTML = rows.length ? rows.map(i => `
+        <tr>
+          <td><div class="cell-title">${escapeHTML(i.user_name)}</div><div class="cell-sub">${escapeHTML(i.user_email)}</div></td>
+          <td><div class="cell-title">${escapeHTML(i.event_name)}</div><div class="cell-sub">${escapeHTML(i.event_code)}</div></td>
+          <td><span class="pill ${i.action === "register" ? "active" : ""}">${escapeHTML(i.action === "register" ? "Intéressé" : "Clic")}</span></td>
+          <td>${escapeHTML(i.created_at)}</td>
+          <td><div class="actions-cell">
+            <button class="btn-danger" type="button" onclick="deleteInteraction(${i.id})">Supprimer</button>
+          </div></td>
+        </tr>`).join("") : `<tr><td colspan="5" class="empty-row">Aucune interaction enregistrée.</td></tr>`;
+    }
+
+    function setModalTags(selectedList) {
+      const set = new Set((selectedList || []).map(x => String(x).toLowerCase()));
+      const container = $("evTagChips");
+      container.innerHTML = (dbState.themes || []).map(t =>
+        `<button type="button" class="modal-chip ${set.has(t.name.toLowerCase()) ? "selected" : ""}" data-tag="${escapeHTML(t.name)}">${escapeHTML(t.name)}</button>`
+      ).join("");
+      container.querySelectorAll(".modal-chip").forEach(ch => ch.addEventListener("click", () => ch.classList.toggle("selected")));
+    }
+
+    function updateEvImagePreview(url) {
+      const trimmed = (url || "").trim();
+      $("evImagePreview").src = trimmed;
+      $("evImagePreviewWrap").style.display = trimmed ? "flex" : "none";
+    }
+
+    function openCreateEvent() {
+      $("eventModalErr").classList.remove("show");
+      $("eventModalTitle").textContent = "Nouvel événement";
+      $("evId").value = "";
+      $("evName").value = "";
+      $("evOrganisateur").value = "";
+      $("evDate").value = "2026-12-20";
+      $("evTime").value = "18:00";
+      $("evLink").value = "";
+      $("evDescription").value = "";
+      $("evImageUrl").value = "";
+      updateEvImagePreview("");
+      setModalTags(["Technologie"]);
+      openModal("eventModal");
+    }
+
+    function openEditEvent(id) {
+      const ev = dbState.events.find(e => e.id === id);
+      if (!ev) return;
+      $("eventModalErr").classList.remove("show");
+      $("eventModalTitle").textContent = `Modifier ${ev.event_id}`;
+      $("evId").value = ev.id;
+      $("evName").value = ev.name || "";
+      $("evOrganisateur").value = ev.organisateur || "";
+      $("evDate").value = /^\d{4}-\d{2}-\d{2}$/.test(ev.date || "") ? ev.date : "";
+      $("evTime").value = ev.time || "";
+      $("evLink").value = ev.links || "";
+      $("evDescription").value = ev.description || "";
+      $("evImageUrl").value = ev.image_url || "";
+      updateEvImagePreview(ev.image_url || "");
+      setModalTags(ev.extracted_tags || []);
+      openModal("eventModal");
+    }
+
+    function openThemeModal(theme = null) {
+      $("themeModalErr").classList.remove("show");
+      $("themeModalTitle").textContent = theme ? "Modifier le thème" : "Nouveau thème";
+      $("thmId").value = theme ? theme.id : "";
+      $("thmName").value = theme ? (theme.name || "") : "";
+      openModal("themeModal");
+    }
+    const openCreateTheme = () => openThemeModal();
+    const openEditTheme = id => {
+      const t = (dbState.themes || []).find(x => x.id === id);
+      if (t) openThemeModal(t);
+    };
+
+    function openUserModal(u = null) {
+      $("userModalErr").classList.remove("show");
+      $("userModalTitle").textContent = u ? "Modifier l'utilisateur" : "Nouvel utilisateur";
+      $("usrId").value = u ? u.id : "";
+      $("usrFirstName").value = u ? (u.first_name || "") : "";
+      $("usrLastName").value = u ? (u.last_name || "") : "";
+      $("usrEmail").value = u ? (u.email || "") : "";
+      $("usrPassword").value = "";
+      $("usrPassword").required = !u;
+      $("usrPasswordLabel").textContent = u ? "Nouveau mot de passe (laisser vide pour conserver)" : "Mot de passe *";
+      $("usrStaff").checked = u ? Boolean(u.is_staff) : false;
+      $("usrActive").checked = u ? Boolean(u.is_active) : true;
+      openModal("userModal");
+    }
+    const openCreateUser = () => openUserModal();
+    const openEditUser = id => {
+      const u = dbState.users.find(x => x.id === id);
+      if (u) openUserModal(u);
+    };
+
+    async function confirmDelete(promptText, url, successMsg) {
+      if (!confirm(promptText)) return;
+      try {
+        await postJSON(url);
+        showToast(successMsg);
+        await loadOverview();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+    const deleteEvent = (id, code) => confirmDelete(`Supprimer l'événement ${code} ?`, `/api/admin/events/${id}/delete/`, `Événement ${code} supprimé`);
+    const deleteTheme = (id, name) => confirmDelete(`Supprimer le thème « ${name} » ? Il sera retiré des événements associés.`, `/api/admin/themes/${id}/delete/`, "Thème supprimé");
+    const deleteUser = (id, email) => confirmDelete(`Supprimer le compte ${email} ?`, `/api/admin/users/${id}/delete/`, "Utilisateur supprimé");
+    const deleteInteraction = id => confirmDelete("Supprimer cette interaction ?", `/api/admin/interactions/${id}/delete/`, "Interaction supprimée");
+
+    function bindModalForm(formId, errId, modalId, onSubmit) {
+      $(formId).addEventListener("submit", async e => {
+        e.preventDefault();
+        const errBox = $(errId);
+        errBox.classList.remove("show");
+        try {
+          await onSubmit();
+          closeModal(modalId);
+          await loadOverview();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.add("show");
+        }
+      });
+    }
+
+    document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.close)));
+    $("newEventBtn").addEventListener("click", openCreateEvent);
+    $("newThemeBtn").addEventListener("click", openCreateTheme);
+    $("newUserBtn").addEventListener("click", openCreateUser);
+    $("searchEvents").addEventListener("input", renderEvents);
+    $("searchThemes").addEventListener("input", renderThemes);
+    $("searchUsers").addEventListener("input", renderUsers);
+    $("searchInteractions").addEventListener("input", renderInteractions);
+    $("evImageUrl").addEventListener("input", e => updateEvImagePreview(e.target.value));
+    $("evClearImageBtn").addEventListener("click", () => { $("evImageUrl").value = ""; updateEvImagePreview(""); });
+
+    $("evImageFile").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const errBox = $("eventModalErr");
+      errBox.classList.remove("show");
+      const formData = new FormData();
+      formData.append("image", file);
+      try {
+        const data = await apiFetch("/api/admin/upload-image/", { method: "POST", body: formData });
+        if (!data) return;
+        $("evImageUrl").value = data.url;
+        updateEvImagePreview(data.url);
+        showToast("Image importée");
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.add("show");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    $("quickAddThemeBtn").addEventListener("click", async () => {
+      const input = $("quickThemeName");
+      const name = input.value.trim();
+      const errBox = $("eventModalErr");
+      errBox.classList.remove("show");
+      if (!name) return;
+      try {
+        const res = await postJSON("/api/admin/themes/", { name });
+        const created = res.theme;
+        dbState.themes = [...(dbState.themes || []), created].sort((a, b) => a.name.localeCompare(b.name));
+        const selected = [...document.querySelectorAll("#evTagChips .modal-chip.selected")].map(c => c.dataset.tag);
+        selected.push(created.name);
+        setModalTags(selected);
+        input.value = "";
+        renderThemes();
+        $("tabThemesCount").textContent = dbState.themes.length;
+        showToast(`Thème « ${created.name} » ajouté`);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.add("show");
+      }
+    });
+
+    bindModalForm("themeForm", "themeModalErr", "themeModal", async () => {
+      const id = $("thmId").value;
+      const payload = { name: $("thmName").value.trim() };
+      await postJSON(id ? `/api/admin/themes/${id}/update/` : "/api/admin/themes/", payload);
+      showToast(id ? "Thème mis à jour" : "Nouveau thème ajouté");
+    });
+
+    bindModalForm("eventForm", "eventModalErr", "eventModal", async () => {
+      const id = $("evId").value;
+      const payload = {
+        name: $("evName").value.trim(),
+        organisateur: $("evOrganisateur").value.trim(),
+        date: $("evDate").value.trim(),
+        time: $("evTime").value.trim(),
+        link: $("evLink").value.trim(),
+        description: $("evDescription").value.trim(),
+        image_url: $("evImageUrl").value.trim(),
+        tags: [...document.querySelectorAll("#evTagChips .modal-chip.selected")].map(c => c.dataset.tag)
+      };
+      await postJSON(id ? `/api/admin/events/${id}/update/` : "/api/admin/events/", payload);
+      showToast(id ? "Événement mis à jour" : "Nouvel événement créé");
+    });
+
+    bindModalForm("userForm", "userModalErr", "userModal", async () => {
+      const id = $("usrId").value;
+      const payload = {
+        first_name: $("usrFirstName").value.trim(),
+        last_name: $("usrLastName").value.trim(),
+        email: $("usrEmail").value.trim(),
+        password: $("usrPassword").value,
+        is_staff: $("usrStaff").checked,
+        is_active: $("usrActive").checked
+      };
+      await postJSON(id ? `/api/admin/users/${id}/update/` : "/api/admin/users/", payload);
+      showToast(id ? "Utilisateur mis à jour" : "Utilisateur créé");
+    });
+
+    loadOverview();
+  </script>
+{% endblock %}
